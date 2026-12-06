@@ -22,6 +22,20 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Void Cartographer hand-in guard: refuse to ship a dossier without
+// the game shell and at least one screenshot beside this file.
+const ENTRY_NAME = 'void-cartographer';
+function requireEntryFiles(root: string): void {
+  for (const rel of ['game/index.html', 'game/src/main.js']) {
+    if (!existsSync(join(root, rel))) throw new Error(`${ENTRY_NAME}: missing ${rel}`);
+  }
+  const shots = existsSync(join(root, 'screenshots')) ? readdirSync(join(root, 'screenshots')) : [];
+  if (shots.filter((n) => /\.(png|jpe?g)$/i.test(n)).length < 3) {
+    throw new Error(`${ENTRY_NAME}: need at least 3 screenshots`);
+  }
+}
+requireEntryFiles(here);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
